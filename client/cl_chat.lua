@@ -1,6 +1,9 @@
+local config = load(LoadResourceFile(GetCurrentResourceName(), "config/shared.lua"))()
+
 local chatInputActive = false
 local chatInputActivating = false
 local chatHidden = true
+local chatLoaded = false
 
 RegisterNetEvent("chatMessage")
 RegisterNetEvent("chat:addTemplate")
@@ -8,6 +11,7 @@ RegisterNetEvent("chat:addMessage")
 RegisterNetEvent("chat:addSuggestion")
 RegisterNetEvent("chat:addSuggestions")
 RegisterNetEvent("chat:removeSuggestion")
+RegisterNetEvent("chat:removeSuggestions")
 RegisterNetEvent("chat:clearChat")
 
 -- internal events
@@ -20,11 +24,11 @@ AddEventHandler("Characters:Client:Spawn", function()
 		SetTextChatEnabled(false)
 		SetNuiFocus(false)
 
-		while LocalPlayer.state.loggedIn do
+		while plsr.State.flags.loggedIn do
 			Wait(1)
 
 			if not chatInputActive then
-				if IsControlPressed(0, 245) then
+				if IsControlPressed(0, config.ChatOpenControl) then
 					chatInputActive = true
 					chatInputActivating = true
 					SendNUIMessage({
@@ -34,7 +38,7 @@ AddEventHandler("Characters:Client:Spawn", function()
 			end
 
 			if chatInputActivating then
-				if not IsControlPressed(0, 245) then
+				if not IsControlPressed(0, config.ChatOpenControl) then
 					SetNuiFocus(true)
 					chatInputActivating = false
 				end
@@ -43,12 +47,9 @@ AddEventHandler("Characters:Client:Spawn", function()
 	end)
 end)
 
-AddEventHandler('onClientResourceStart', function(resource)
-	if resource == GetCurrentResourceName() then
-		Wait(1000)
-		exports["pulsar-chat"]:RefreshCommands()
-		exports["pulsar-chat"]:RefreshThemes()
-	end
+CreateThread(function()
+	plsr.Chat.Refresh:Commands()
+	plsr.Chat.Refresh:Themes()
 end)
 
 RegisterNetEvent("Characters:Client:Logout", function()
@@ -74,45 +75,56 @@ RegisterNetEvent("UI:Client:Reset", function(apps)
 	})
 end)
 
-exports("RefreshCommands", function()
-	if GetRegisteredCommands then
-		local registeredCommands = GetRegisteredCommands()
+CHAT = {
+	Open = function(self) end,
+	Close = function(self) end,
+	Refresh = {
+		Commands = function(self)
+			if GetRegisteredCommands then
+				TriggerEvent("chat:resetSuggestions")
 
-		local suggestions = {}
+				local registeredCommands = GetRegisteredCommands()
 
-		for _, command in ipairs(registeredCommands) do
-			if IsAceAllowed(("command.%s"):format(command.name)) then
-				table.insert(suggestions, {
-					name = "/" .. command.name,
-					help = "",
-				})
+				local suggestions = {}
+
+				for _, command in ipairs(registeredCommands) do
+					if IsAceAllowed(("command.%s"):format(command.name)) then
+						table.insert(suggestions, {
+							name = "/" .. command.name,
+							help = "",
+						})
+					end
+				end
+
+				TriggerEvent("chat:addSuggestions", suggestions)
 			end
-		end
+		end,
+		Themes = function(self)
+			local themes = {}
 
-		TriggerEvent("chat:addSuggestions", suggestions)
-	end
-end)
+			for resIdx = 0, GetNumResources() - 1 do
+				local resource = GetResourceByFindIndex(resIdx)
 
-exports("RefreshThemes", function()
-	local themes = {}
+				if GetResourceState(resource) == "started" then
+					local numThemes = GetNumResourceMetadata(resource, "chat_theme")
 
-	for resIdx = 0, GetNumResources() - 1 do
-		local resource = GetResourceByFindIndex(resIdx)
+					if numThemes > 0 then
+						local themeName = GetResourceMetadata(resource, "chat_theme")
+						local themeData = json.decode(GetResourceMetadata(resource, "chat_theme_extra") or "null")
 
-		if GetResourceState(resource) == "started" then
-			local numThemes = GetNumResourceMetadata(resource, "chat_theme")
-
-			if numThemes > 0 then
-				local themeName = GetResourceMetadata(resource, "chat_theme")
-				local themeData = json.decode(GetResourceMetadata(resource, "chat_theme_extra") or "null")
-
-				if themeName and themeData then
-					themeData.baseUrl = "nui://" .. resource .. "/"
-					themes[themeName] = themeData
+						if themeName and themeData then
+							themeData.baseUrl = "nui://" .. resource .. "/"
+							themes[themeName] = themeData
+						end
+					end
 				end
 			end
-		end
-	end
+		end,
+	},
+}
+
+AddEventHandler("Proxy:Shared:RegisterReady", function()
+	exports["pulsar_core"]:RegisterComponent("Chat", CHAT)
 end)
 
 --deprecated, use chat:addMessage
@@ -188,13 +200,16 @@ AddEventHandler("chat:removeSuggestion", function(name)
 	})
 end)
 
-RegisterNetEvent("chat:removeSuggestions")
-AddEventHandler("chat:removeSuggestions", function(removing)
-	for k, v in ipairs(removing) do
+-- server/component.lua's CHAT.Refresh.Commands fires this (plural, a list)
+-- when a player loses permission for one or more commands; the client only
+-- ever handled the singular event, so removals were never actually
+-- communicated to the UI. Forward each name through the same singular path.
+AddEventHandler("chat:removeSuggestions", function(names)
+	for _, name in ipairs(names) do
 		SendNUIMessage({
 			type = "ON_SUGGESTION_REMOVE",
 			data = {
-				name = v,
+				name = name,
 			},
 		})
 	end
@@ -225,6 +240,27 @@ AddEventHandler("chat:clearChat", function()
 	})
 end)
 
+local function stringSplit(inputstr, sep)
+  if sep == nil then
+    sep = "%s"
+  end
+  local t={}
+  for str in string.gmatch(inputstr, "([^"..sep.."]+)") do
+    table.insert(t, str)
+  end
+  return t
+end
+
+local function stringJoin(tbl)
+  local str = tbl[1]
+  for k, v in pairs(tbl) do
+    if k ~= 1 then
+      str = str .. " " .. v
+    end
+  end
+  return str
+end
+
 RegisterNUICallback("chatResult", function(data, cb)
 	chatInputActive = false
 	SetNuiFocus(false)
@@ -232,13 +268,29 @@ RegisterNUICallback("chatResult", function(data, cb)
 	if not data.cancelled then
 		local id = PlayerId()
 
-		--deprecated
-		local r, g, b = 0, 0x99, 255
+		local r, g, b = config.DefaultMessageColor.r, config.DefaultMessageColor.g, config.DefaultMessageColor.b
 
-		if data.message:sub(1, 1) == "/" then
-			ExecuteCommand(data.message:sub(2))
+	    local message = data.message
+	    if string.sub(message, 1, 1) ~= "/" then
+			message = "/" .. message
+	    end
+	    local args = stringSplit(message, " ")
+	    local cmd = args[1]
+	    cmd = string.lower(cmd)
+	    local registeredCommands = GetRegisteredCommands()
+
+	    for _, command in ipairs(registeredCommands) do
+			if command.name == cmd then
+				args[1] = command.name
+				break
+			end
+	    end
+	    message = stringJoin(args)
+
+		if message:sub(1, 1) == '/' then
+			ExecuteCommand(message:sub(2))
 		else
-			TriggerServerEvent("_chat:messageEntered", GetPlayerName(id), { r, g, b }, data.message)
+			TriggerServerEvent('_chat:messageEntered', GetPlayerName(id), { r, g, b }, message, data.mode)
 		end
 	end
 
@@ -248,22 +300,26 @@ end)
 AddEventHandler("onClientResourceStart", function(resName)
 	Wait(500)
 
-	exports["pulsar-chat"]:RefreshCommands()
-	exports["pulsar-chat"]:RefreshThemes()
+	plsr.Chat.Refresh:Commands()
+	plsr.Chat.Refresh:Themes()
 end)
 
 AddEventHandler("onClientResourceStop", function(resName)
 	Wait(500)
 
-	exports["pulsar-chat"]:RefreshCommands()
-	exports["pulsar-chat"]:RefreshThemes()
+	plsr.Chat.Refresh:Commands()
+	plsr.Chat.Refresh:Themes()
 end)
 
 RegisterNUICallback("loaded", function(data, cb)
 	TriggerServerEvent("chat:init")
 
-	exports["pulsar-chat"]:RefreshCommands()
-	exports["pulsar-chat"]:RefreshThemes()
+	plsr.Chat.Refresh:Commands()
+	plsr.Chat.Refresh:Themes()
 
 	cb("ok")
+
+	SetTimeout(5000, function()
+		chatLoaded = true
+	end)
 end)

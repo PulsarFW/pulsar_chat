@@ -1,3 +1,5 @@
+local config = load(LoadResourceFile(GetCurrentResourceName(), "config/shared.lua"))()
+
 function Print3DText(coords, text, isDice)
 	local onScreen, _x, _y = World3dToScreen2d(coords.x, coords.y, coords.z)
 
@@ -9,7 +11,7 @@ function Print3DText(coords, text, isDice)
 			SetTextFont(1)
 		end
 		SetTextProportional(1)
-		SetTextColour(250, 250, 250, 255) -- You can change the text color here
+		SetTextColour(config.MeAction.textColor.r, config.MeAction.textColor.g, config.MeAction.textColor.b, config.MeAction.textColor.a)
 		SetTextDropshadow(1, 1, 1, 1, 255)
 		SetTextEdge(2, 0, 0, 0, 150)
 		SetTextDropShadow()
@@ -31,7 +33,7 @@ end)
 local mes = {}
 RegisterNetEvent("Chat:Client:ReceiveMe")
 AddEventHandler("Chat:Client:ReceiveMe", function(sender, uid, message, isDice)
-	if not LocalPlayer.state.loggedIn then
+	if not plsr.State.flags.loggedIn then
 		return
 	end
 
@@ -42,18 +44,18 @@ AddEventHandler("Chat:Client:ReceiveMe", function(sender, uid, message, isDice)
 	local senderClient = GetPlayerFromServerId(sender)
 
 	local isMe = false
-	if sender == LocalPlayer.state.ID then
+	if sender == plsr.State.flags.ID then
 		isMe = true
 	end
 
-	exports['pulsar-core']:LoggerTrace("Me",
+	plsr.Logger:Trace(
 		"Me",
 		string.format(
 			"Sender Source: %s; Sender Player: %s; My Source: %s; My Ped: %s",
 			sender,
 			senderClient,
-			LocalPlayer.state.ID,
-			LocalPlayer.state.ped
+			plsr.State.flags.ID,
+			PlayerPedId()
 		)
 	)
 
@@ -65,17 +67,17 @@ AddEventHandler("Chat:Client:ReceiveMe", function(sender, uid, message, isDice)
 		return
 	end
 
-	local myPed = LocalPlayer.state.ped
+	local myPed = PlayerPedId()
 	local senderPed = GetPlayerPed(senderClient)
 
 	if DoesEntityExist(senderPed) then
 		local dist = #(GetEntityCoords(senderPed) - GetEntityCoords(myPed))
 
-		if dist <= 15.0 and HasEntityClearLosToEntity(myPed, senderPed, 17) then
-			local timer = 350
+		if dist <= config.MeAction.visibleRange and HasEntityClearLosToEntity(myPed, senderPed, 17) then
+			local timer = config.MeAction.displayTicks
 			mes[sender] = uid
 			CreateThread(function()
-				while dist <= 25.0 and mes[sender] == uid and timer > 0 do
+				while dist <= config.MeAction.fadeRange and mes[sender] == uid and timer > 0 do
 					senderPos = GetPedBoneCoords(senderPed, 0)
 					Print3DText(senderPos, message, isDice)
 					dist = #(senderPos - GetEntityCoords(myPed))

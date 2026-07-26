@@ -6,17 +6,26 @@
 
 # PULSAR-CHAT
 
-### In-game chat with proximity, radio, and staff channels
+### In-game chat — message feed, command autocomplete, and dispatch styling
 
 <br/>
 
 ![Lua](https://img.shields.io/badge/Lua_5.4-2C2D72?style=flat-square&logo=lua&logoColor=white)
 ![FiveM](https://img.shields.io/badge/FiveM-F40552?style=flat-square)
-![React](https://img.shields.io/badge/React_18-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Svelte](https://img.shields.io/badge/Svelte_5-FF3E00?style=flat-square&logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-000000?style=flat-square&logo=bun&logoColor=white)
 
 <br/>
 
-[Overview](#overview) · [UI Development](#ui-development) · [Dependencies](#dependencies)
+<sub>Enjoy the framework? A coffee helps keep active development, hardening, and support going.</sub>
+
+<a href="https://buymeacoffee.com/pulsarframework"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 50px !important;width: 180px !important;" /></a>
+
+<br/>
+
+[Overview](#overview) · [Theming](#theming) · [Dependencies](#dependencies)
 
 </div>
 
@@ -24,27 +33,28 @@
 
 ## Overview
 
-Full chat system for Pulsar Framework. Supports proximity chat, global, staff, and radio channels. Sanitises input, handles formatting, and integrates with the character system for player name display.
+The chat box. Message feed for OOC, system, server, dispatch (911/311/411), and broadcast messages, a `/`-triggered input with command autocomplete
 
 ---
 
-## UI Development
+## Theming
 
-The NUI is a React 18 + Webpack app.
+Edit `ui/src/theme.css` for colors/fonts and `ui/src/config.ts` for per-message-type styling and timing, then rebuild:
 
-```bash
-cd ui
-npm install --legacy-peer-deps
-npm run start    # dev server with hot reload
-npm run build    # production build → ui/dist/
 ```
+cd ui
+bun install
+bun run build
+```
+
+Commit the rebuilt `ui/dist/` — that's what actually ships.
 
 ---
 
 ## Dependencies
 
-- `pulsar-core` — framework core
-- `pulsar-characters` — character name for chat display
+- `pulsar_core` — framework core
+- `pulsar_pwnzor` — anti-cheat check loaded alongside every resource
 
 ---
 

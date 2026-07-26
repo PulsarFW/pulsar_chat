@@ -1,4 +1,4 @@
-exports("RegisterCommand", function(command, callback, suggestion, arguments, job)
+function CHAT.RegisterCommand(self, command, callback, suggestion, arguments, job)
 	if job ~= nil then
 		if type(job) == "table" and #job > 0 then
 			for k, v in pairs(job) do
@@ -30,10 +30,10 @@ exports("RegisterCommand", function(command, callback, suggestion, arguments, jo
 	end
 
 	RegisterCommand(command, function(source, args, rawCommand)
-		local pData = exports['pulsar-core']:FetchSource(source)
+		local pData = plsr.Fetch:Source(source)
 		if pData ~= nil then
 			-- TODO : Implement character specific data for commands (IE Jobs)
-			local myDuty = Player(source).state.onDuty
+			local myDuty = plsr.State:Player(source).onDuty
 
 			local argsStr = ""
 			if #args > 0 then
@@ -46,24 +46,24 @@ exports("RegisterCommand", function(command, callback, suggestion, arguments, jo
 			if commands[command].job ~= nil then
 				for k, v in pairs(commands[command].job) do
 					if myDuty and myDuty == v.Id then
-						if exports['pulsar-jobs']:HasJob(source, v.Id, v.Workplace, v.Grade, v.Level) then
+						if plsr.Jobs.Permissions:HasJob(source, v.Id, v.Workplace, v.Grade, v.Level) then
 							if
 								(#args <= commands[command].args and #args == commands[command].args)
 								or commands[command].args == -1
 							then
-								local char = exports['pulsar-characters']:FetchCharacterSource(source)
-								exports['pulsar-core']:LoggerInfo(
+								local char = plsr.Fetch:CharacterSource(source)
+								plsr.Logger:Info(
 									"Commands",
 									string.format(
 										"%s (%s [%s]) Used A Job Command: %s.%s",
 										char
-										and string.format(
-											"%s %s (SID %s)",
-											char:GetData("First"),
-											char:GetData("Last"),
-											char:GetData("SID")
-										)
-										or "No Character",
+												and string.format(
+													"%s %s (SID %s)",
+													char:GetData("First"),
+													char:GetData("Last"),
+													char:GetData("SID")
+												)
+											or "No Character",
 										pData:GetData("Name"),
 										pData:GetData("AccountID"),
 										command,
@@ -81,7 +81,7 @@ exports("RegisterCommand", function(command, callback, suggestion, arguments, jo
 
 								callback(source, args, rawCommand)
 							else
-								exports["pulsar-chat"]:SendServerSingle(source, "Invalid Number Of Arguments")
+								plsr.Chat.Send.Server:Single(source, "Invalid Number Of Arguments")
 							end
 						end
 					end
@@ -91,19 +91,19 @@ exports("RegisterCommand", function(command, callback, suggestion, arguments, jo
 					(#args <= commands[command].args and #args == commands[command].args)
 					or commands[command].args == -1
 				then
-					local char = exports['pulsar-characters']:FetchCharacterSource(source)
-					exports['pulsar-core']:LoggerInfo(
+					local char = plsr.Fetch:CharacterSource(source)
+					plsr.Logger:Info(
 						"Commands",
 						string.format(
 							"%s (%s [%s]) Used A Command: %s.%s",
 							char
-							and string.format(
-								"%s %s (SID %s)",
-								char:GetData("First"),
-								char:GetData("Last"),
-								char:GetData("SID")
-							)
-							or "No Character",
+									and string.format(
+										"%s %s (SID %s)",
+										char:GetData("First"),
+										char:GetData("Last"),
+										char:GetData("SID")
+									)
+								or "No Character",
 							pData:GetData("Name"),
 							pData:GetData("AccountID"),
 							command,
@@ -121,14 +121,14 @@ exports("RegisterCommand", function(command, callback, suggestion, arguments, jo
 
 					callback(source, args, rawCommand)
 				else
-					exports["pulsar-chat"]:SendServerSingle(source, "Invalid Number Of Arguments")
+					plsr.Chat.Send.Server:Single(source, "Invalid Number Of Arguments")
 				end
 			end
 		end
 	end, false)
-end)
+end
 
-exports("RegisterAdminCommand", function(command, callback, suggestion, arguments)
+function CHAT.RegisterAdminCommand(this, command, callback, suggestion, arguments)
 	commands[command] = {
 		cb = callback,
 		args = (arguments or -1),
@@ -147,7 +147,7 @@ exports("RegisterAdminCommand", function(command, callback, suggestion, argument
 	end
 
 	RegisterCommand(command, function(source, args, rawCommand)
-		local player = exports['pulsar-core']:FetchSource(source)
+		local player = plsr.Fetch:Source(source)
 		if player ~= nil then
 			local argsStr = ""
 			if #args > 0 then
@@ -162,7 +162,7 @@ exports("RegisterAdminCommand", function(command, callback, suggestion, argument
 					(#args <= commands[command].args and #args == commands[command].args)
 					or commands[command].args == -1
 				then
-					exports['pulsar-core']:LoggerInfo(
+					plsr.Logger:Info(
 						"Pwnzor",
 						string.format(
 							"%s (%s) Used An Admin Command: %s.%s",
@@ -187,10 +187,10 @@ exports("RegisterAdminCommand", function(command, callback, suggestion, argument
 					)
 					callback(source, args, rawCommand)
 				else
-					exports["pulsar-chat"]:SendServerSingle(source, "Invalid Number Of Arguments")
+					plsr.Chat.Send.Server:Single(source, "Invalid Number Of Arguments")
 				end
 			else
-				exports['pulsar-core']:LoggerInfo(
+				plsr.Logger:Info(
 					"Pwnzor",
 					string.format(
 						"%s (%s) Attempted To Use An Admin Command: %s.%s",
@@ -216,9 +216,9 @@ exports("RegisterAdminCommand", function(command, callback, suggestion, argument
 			end
 		end
 	end, false)
-end)
+end
 
-exports("RegisterStaffCommand", function(command, callback, suggestion, arguments)
+function CHAT.RegisterStaffCommand(this, command, callback, suggestion, arguments)
 	commands[command] = {
 		cb = callback,
 		args = (arguments or -1),
@@ -237,7 +237,7 @@ exports("RegisterStaffCommand", function(command, callback, suggestion, argument
 	end
 
 	RegisterCommand(command, function(source, args, rawCommand)
-		local player = exports['pulsar-core']:FetchSource(source)
+		local player = plsr.Fetch:Source(source)
 		if player ~= nil then
 			local argsStr = ""
 			if #args > 0 then
@@ -252,7 +252,7 @@ exports("RegisterStaffCommand", function(command, callback, suggestion, argument
 					(#args <= commands[command].args and #args == commands[command].args)
 					or commands[command].args == -1
 				then
-					exports['pulsar-core']:LoggerInfo(
+					plsr.Logger:Info(
 						"Pwnzor",
 						string.format(
 							"%s (%s) Used A Staff Command: %s.%s",
@@ -277,10 +277,10 @@ exports("RegisterStaffCommand", function(command, callback, suggestion, argument
 					)
 					callback(source, args, rawCommand)
 				else
-					exports["pulsar-chat"]:SendServerSingle(source, "Invalid Number Of Arguments")
+					plsr.Chat.Send.Server:Single(source, "Invalid Number Of Arguments")
 				end
 			else
-				exports['pulsar-core']:LoggerInfo(
+				plsr.Logger:Info(
 					"Pwnzor",
 					string.format(
 						"%s (%s) Attempted To Use A Staff Command: %s.%s",
@@ -306,4 +306,4 @@ exports("RegisterStaffCommand", function(command, callback, suggestion, argument
 			end
 		end
 	end, false)
-end)
+end
