@@ -1,5 +1,5 @@
 fx_version 'cerulean'
-games({ 'gta5' })
+games { 'gta5' }
 
 name 'Pulsar Chat'
 description 'In-game chat with a message feed, command autocomplete, and dispatch styling'
@@ -26,11 +26,11 @@ server_scripts({
 	'server/commands.lua',
 })
 
-ui_page 'ui/dist/index.html'
 files({
 	'ui/dist/index.html',
 	'ui/dist/assets/*',
 	'config/shared.lua',
 })
 
+ui_page 'ui/dist/index.html'
 lua54 'yes'
