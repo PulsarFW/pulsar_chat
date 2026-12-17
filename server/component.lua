@@ -350,6 +350,29 @@ CHAT.Send = {
 				end
 			end
 		end,
+		RTO = function(self, source, message)
+			local char = plsr.Fetch:CharacterSource(source)
+			if char == nil then
+				return
+			end
+			local author = {
+				First = char:GetData("First"),
+				Last = char:GetData("Last"),
+				SID = char:GetData("SID"),
+				Callsign = char:GetData("Callsign"),
+			}
+			for k, v in ipairs(GetPlayers()) do
+				local duty = plsr.State:Player(tonumber(v)).onDuty
+				if duty == "police" or duty == "ems" or duty == "prison" then
+					TriggerClientEvent("chat:addMessage", v, {
+						time = os.time(),
+						type = "rto",
+						message = message,
+						author = author,
+					})
+				end
+			end
+		end,
 		Dispatch411 = function(self, message)
 			for k, v in ipairs(GetPlayers()) do
 				local duty = plsr.State:Player(tonumber(v)).onDuty

@@ -13,6 +13,7 @@ export interface MessageStyle {
 
 // keyed by ON_MESSAGE's message.type, broadcast gets a first-class entry, DEFAULT_MESSAGE_STYLE below covers legacy typeless paths
 export const MESSAGE_STYLES: Record<string, MessageStyle> = {
+	rto: { tag: 'RTO', color: '#5b7ce0', html: false },
 	ooc: { tag: 'OOC', color: 'rgba(232, 232, 236, 0.55)', html: false },
 	server: { tag: 'SERVER', color: '#e5484d', html: true },
 	'911': { tag: '911', color: '#5ba3e0', html: false },
