@@ -8,6 +8,7 @@
 	const style = $derived(MESSAGE_STYLES[message.type] ?? DEFAULT_MESSAGE_STYLE);
 	const isEmergency = $derived(message.type === '911' || message.type === '311');
 	const isOOC = $derived(message.type === 'ooc');
+	const isRTO = $derived(message.type === 'rto');
 
 	const sanitized = $derived(style.html ? DOMPurify.sanitize(message.message, DOMPURIFY_CONFIG) : '');
 
@@ -19,10 +20,10 @@
 <div class="card" style:border-left-color={style.color}>
 	<div class="header">
 		<span class="tag" style:color={style.color}>
-			[{#if isEmergency && message.author?.Anonymous}{style.tag} Anonymous{:else if isEmergency && message.author?.Reply}{style.tag}r -&gt; {message.author.Reply}{:else}{style.tag}{/if}]
+			[{#if isEmergency && message.author?.Anonymous}{style.tag} Anonymous{:else if isEmergency && message.author?.Reply}{style.tag}r -&gt; {message.author.Reply}{:else if isRTO && message.author?.Callsign}{style.tag} {message.author.Callsign}{:else}{style.tag}{/if}]
 		</span>
 
-		{#if isOOC && message.author}
+		{#if (isOOC || isRTO) && message.author}
 			{message.author.First} {message.author.Last}
 			<small>({message.author.SID})</small>
 		{:else if isEmergency && message.author?.Anonymous}

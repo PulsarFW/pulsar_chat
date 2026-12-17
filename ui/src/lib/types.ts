@@ -7,6 +7,8 @@ export interface MessageAuthor {
 	Anonymous?: boolean;
 	/** 911r/311r reply variant, set to the target's SID being replied to */
 	Reply?: string | number;
+	/** RTO sender's callsign */
+	Callsign?: string | number;
 }
 
 export interface ChatMessage {

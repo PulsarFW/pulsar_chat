@@ -25,6 +25,7 @@ export function startMock(): void {
 			['911', { message: 'Robbery in progress at the bank!', author: { First: 'Jane', Last: 'Smith', SID: 4, Phone: '555-0102' } }],
 			['911', { message: 'Shots fired downtown.', author: { Anonymous: true } }],
 			['911', { message: 'Unit responding, ETA 2 minutes.', author: { First: 'Off.', Last: 'Rivera', SID: 9, Reply: 4 } }],
+			['rto', { message: '10-8, show me available.', author: { First: 'Off.', Last: 'Rivera', SID: 9, Callsign: 421 } }],
 			['311', { message: 'Need a tow near the docks.', author: { First: 'Max', Last: 'Payne', SID: 7, Phone: '555-0177' } }],
 			['411', { message: 'BOLO: red sultan, plate ABC123.' }],
 			['411A', { message: 'Cell block B lockdown lifted.' }],
